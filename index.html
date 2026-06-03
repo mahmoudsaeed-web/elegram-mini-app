@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MyCourses App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0e0e0e;
+      --card: #1a1a1a;
+      --accent: #6c63ff;
+      --accent2: #ff6584;
+      --text: #f0f0f0;
+      --subtext: #888;
+      --border: #2a2a2a;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      min-height: 100vh;
+      padding-bottom: 80px;
+    }
+
+    /* Header */
+    .header {
+      background: var(--card);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header h1 { font-size: 20px; color: var(--accent); font-weight: 700; }
+    .header span { font-size: 13px; color: var(--subtext); }
+
+    /* Search */
+    .search-box {
+      margin: 16px 16px 8px;
+      display: flex;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      gap: 8px;
+    }
+    .search-box input {
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 14px;
+      width: 100%;
+    }
+    .search-box input::placeholder { color: var(--subtext); }
+    .search-icon { color: var(--subtext); font-size: 16px; }
+
+    /* Section Title */
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 16px 8px;
+    }
+    .section-title h2 { font-size: 16px; font-weight: 700; }
+    .section-title a { font-size: 13px; color: var(--accent); text-decoration: none; }
+
+    /* VIP Badge */
+    .vip-badge {
+      background: linear-gradient(135deg, #f6d365, #fda085);
+      color: #1a1a1a;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 20px;
+      display: inline-block;
+    }
+
+    /* Horizontal Scroll Cards */
+    .scroll-row {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 0 16px 8px;
+      scrollbar-width: none;
+    }
+    .scroll-row::-webkit-scrollbar { display: none; }
+
+    .course-card-sm {
+      min-width: 150px;
+      background: var(--card);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .course-card-sm:hover { transform: scale(1.02); }
+    .course-card-sm .thumb {
+      width: 100%;
+      height: 90px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      position: relative;
+    }
+    .course-card-sm .thumb .badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+    }
+    .course-card-sm .info {
+      padding: 8px 10px;
+    }
+    .course-card-sm .info h3 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .course-card-sm .info p { font-size: 11px; color: var(--subtext); }
+
+    /* Grid Cards */
+    .grid-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 16px;
+    }
+
+    .course-card {
+      background: var(--card);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .course-card:hover { transform: scale(1.02); }
+    .course-card .thumb {
+      width: 100%;
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+    }
+    .course-card .thumb.blue { background: linear-gradient(135deg, #4f8ef7, #764ba2); }
+    .course-card .thumb.green { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+    .course-card .thumb.orange { background: linear-gradient(135deg, #f7971e, #ffd200); }
+    .course-card .thumb.pink { background: linear-gradient(135deg, #f953c6, #b91d73); }
+    .course-card .info {
+      padding: 10px 12px;
+    }
+    .course-card .info h3 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .course-card .info p { font-size: 11px; color: var(--subtext); margin-bottom: 6px; }
+    .course-card .info .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--subtext);
+    }
+    .course-card .info .meta .free {
+      color: #43e97b;
+      font-weight: 700;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0 14px;
+      z-index: 200;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--subtext);
+      transition: color 0.2s;
+      font-size: 11px;
+    }
+    .nav-item.active { color: var(--accent); }
+    .nav-item span.icon { font-size: 20px; }
+
+    /* Modal Overlay */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 300;
+      align-items: flex-end;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 20px 20px 0 0;
+      padding: 24px 20px 40px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .modal .desc { font-size: 13px; color: var(--subtext); margin-bottom: 16px; line-height: 1.6; }
+    .modal .file-list { display: flex; flex-direction: column; gap: 10px; }
+    .file-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .file-item:hover { border-color: var(--accent); }
+    .file-item .file-icon { font-size: 24px; }
+    .file-item .file-info h4 { font-size: 13px; font-weight: 600; }
+    .file-item .file-info p { font-size: 11px; color: var(--subtext); }
+    .close-modal {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      width: 100%;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <h1>📚 MyCourses</h1>
+    <span id="username">مرحبًا 👋</span>
+  </div>
+
+  <!-- Search -->
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="ابحث عن كورسات، ملفات، VIP..." />
+  </div>
+
+  <!-- VIP Section -->
+  <div class="section-title">
+    <h2>⭐ VIP Exclusives</h2>
+    <a href="#">See all VIP</a>
+  </div>
+  <div class="scroll-row">
+    <div class="course-card-sm" onclick="openModal('Motion Design Masterclass', '🎬', 'كورس احترافي في الموشن ديزاين من الصفر للاحتراف.', true)">
+      <div class="thumb">🎬<span class="badge"><span class="vip-badge">VIP</span></span></div>
+      <div class="info"><h3>Motion Design</h3><p>12 درس</p></div>
+    </div>
+    <div class="course-card-sm" onclick="openModal('Color Grading Pro', '🎨', 'تعلم أسرار التلوين الاحترافي.', true)">
+      <div class="thumb">🎨<span class="badge"><span class="vip-badge">VIP</span></span></div>
+      <div class="info"><h3>Color Grading</h3><p>8 دروس</p></div>
+    </div>
+    <div class="course-card-sm" onclick="openModal('After Effects Scripts', '⚙️', 'سكريبتات أتمتة After Effects.', true)">
+      <div class="thumb">⚙️<span class="badge"><span class="vip-badge">VIP</span></span></div>
+      <div class="info"><h3>AE Scripts</h3><p>5 دروس</p></div>
+    </div>
+  </div>
+
+  <!-- All Courses -->
+  <div class="section-title">
+    <h2>🗂 كل الكورسات</h2>
+    <a href="#">See all</a>
+  </div>
+  <div class="grid-cards">
+    <div class="course-card" onclick="openModal('Premiere Pro للمبتدئين', '🎞️', 'تعلم Premiere Pro من الصفر حتى الاحتراف.', false)">
+      <div class="thumb blue">🎞️</div>
+      <div class="info">
+        <h3>Premiere Pro</h3>
+        <p>للمبتدئين</p>
+        <div class="meta"><span>10 دروس</span><span class="free">مجاني</span></div>
+      </div>
+    </div>
+    <div class="course-card" onclick="openModal('After Effects الأساسيات', '✨', 'تعلم After Effects وعمل موشن جرافيك.', false)">
+      <div class="thumb green">✨</div>
+      <div class="info">
+        <h3>After Effects</h3>
+        <p>الأساسيات</p>
+        <div class="meta"><span>15 درس</span><span class="free">مجاني</span></div>
+      </div>
+    </div>
+    <div class="course-card" onclick="openModal('Photoshop & Design', '🖼️', 'تعلم Photoshop للتصميم الاحترافي.', false)">
+      <div class="thumb orange">🖼️</div>
+      <div class="info">
+        <h3>Photoshop</h3>
+        <p>& Design</p>
+        <div class="meta"><span>8 دروس</span><span class="free">مجاني</span></div>
+      </div>
+    </div>
+    <div class="course-card" onclick="openModal('Freelancing Secrets', '💼', 'أسرار وشغل الفريلانسينج الناجح.', false)">
+      <div class="thumb pink">💼</div>
+      <div class="info">
+        <h3>Freelancing</h3>
+        <p>Secrets</p>
+        <div class="meta"><span>6 دروس</span><span class="free">مجاني</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <div class="nav-item active"><span class="icon">🏠</span>Home</div>
+    <div class="nav-item"><span class="icon">🔍</span>Browse</div>
+    <div class="nav-item"><span class="icon">📁</span>Library</div>
+    <div class="nav-item"><span class="icon">👑</span>VIP</div>
+    <div class="nav-item"><span class="icon">👤</span>Profile</div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modal" onclick="closeModal(event)">
+    <div class="modal">
+      <h2 id="modal-title">Course Title</h2>
+      <p class="desc" id="modal-desc">Course description here.</p>
+      <button class="close-modal" onclick="closeModal()">✕ إغلاق</button>
+      <div class="file-list" id="modal-files"></div>
+    </div>
+  </div>
+
+  <script>
+    // Telegram Web App Init
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const user = tg.initDataUnsafe?.user;
+      if (user) {
+        document.getElementById('username').textContent = 'مرحبًا ' + user.first_name + ' 👋';
+      }
+    }
+
+    // Modal
+    function openModal(title, icon, desc, isVip) {
+      document.getElementById('modal-title').textContent = icon + ' ' + title;
+      document.getElementById('modal-desc').textContent = desc;
+      const files = document.getElementById('modal-files');
+      if (isVip) {
+        files.innerHTML = '<div class="file-item"><span class="file-icon">🔒</span><div class="file-info"><h4>محتوى VIP</h4><p>اشترك في الباقة للوصول</p></div></div>';
+      } else {
+        files.innerHTML = `
+          <div class="file-item"><span class="file-icon">📄</span><div class="file-info"><h4>Lesson 01 - Introduction.pdf</h4><p>2.4 MB</p></div></div>
+          <div class="file-item"><span class="file-icon">🎥</span><div class="file-info"><h4>Lesson 02 - Basics.mp4</h4><p>150 MB</p></div></div>
+          <div class="file-item"><span class="file-icon">📦</span><div class="file-info"><h4>Project Files.zip</h4><p>45 MB</p></div></div>
+        `;
+      }
+      document.getElementById('modal').classList.add('open');
+    }
+
+    function closeModal(e) {
+      if (!e || e.target.id === 'modal' || e.currentTarget.classList.contains('close-modal')) {
+        document.getElementById('modal').classList.remove('open');
+      }
+    }
+
+    // Nav active toggle
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        item.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
